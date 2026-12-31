@@ -1,0 +1,141 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>A New Year letter for you</title>
+<meta name="claude:search" content="A romantic New Year greeting page with a starry sky, floating lanterns and falling rose petals. Open a sealed envelope for a love letter answer a sweet question, and count down to 2027.">
+<link href="https://fonts.googleapis.com/css2?family=Galada&family=Tiro+Bangla&display=swap" rel="stylesheet">
+<style>
+:root{--sky:#1b0b3b;--sky2:#57277f;--rose:#ff5d84;--gold:#ffc44d;--paper:#fff3ee;--ink:#4a1530;color-scheme:dark;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;margin:0}
+body{min-height:100vh;background:linear-gradient(var(--sky),var(--sky2)) fixed var(--sky);color:var(--paper);font-family:'Tiro Bangla',serif;text-align:center;padding:2rem 1rem}
+canvas{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+#fx{z-index:5}
+main{position:relative;max-width:34rem;margin:auto;display:flex;flex-direction:column;gap:1.6rem;align-items:center}
+h1{font:400 clamp(2rem,8vw,3rem)/1.4 Galada,cursive}
+button{font:inherit;cursor:pointer;border:0}
+button:focus-visible{outline:3px solid var(--gold);outline-offset:4px}
+#env{width:min(17rem,80vw);aspect-ratio:3/2;border-radius:8px;position:relative;background:var(--rose);overflow:hidden}
+#env:before{content:"";position:absolute;inset:0 0 40%;background:#d93f68;clip-path:polygon(0 0,100% 0,50% 100%)}
+#env span{position:absolute;left:50%;top:60%;translate:-50% -50%;font-size:2.6rem;color:var(--gold)}
+[hidden]{display:none!important}
+#env{animation:float 3s ease-in-out infinite;box-shadow:0 0 40px #ff5d8488}
+@keyframes float{50%{translate:0 -10px}}
+#env:before{transform-origin:top;transition:transform .8s}
+#env.open:before{transform:scaleY(-.2)}
+#env span{transition:top .8s,font-size .8s}
+#env.open span{top:30%;font-size:4.5rem}
+@media(prefers-reduced-motion:reduce){#env{animation:none}}
+#letter,#ask{background:var(--paper);color:var(--ink);padding:1.6rem;border-radius:8px;width:100%}
+#letter{text-align:left;font-size:1.15rem;line-height:1.9;min-height:8rem}
+#letter p{animation:in 1.2s both;margin-bottom:.7rem}
+@keyframes in{from{opacity:0;translate:0 8px}}
+.pill{background:var(--rose);color:#2a0715;padding:.6rem 1.4rem;border-radius:99px;margin:.8rem .3rem 0}
+#count{color:var(--gold);font-size:1.2rem}
+@media(prefers-reduced-motion:reduce){#letter p{animation:none}}
+section{display:flex;flex-direction:column;align-items:center;gap:1.4rem;width:100%;min-height:55vh;justify-content:center;animation:in 1s both}
+#hearts button{background:none;font-size:2.4rem;padding:.2rem;animation:float 2s ease-in-out infinite}
+.fl{position:fixed;bottom:-3rem;color:var(--rose);pointer-events:none;animation:rise 6s linear infinite}
+@keyframes rise{to{translate:0 -115vh;opacity:0}}
+@media(prefers-reduced-motion:reduce){.fl{display:none}}
+.big{font-size:5rem;animation:beat 1.2s infinite}
+@keyframes beat{30%{scale:1.18}}
+@media(prefers-reduced-motion:reduce){section,.big,#hearts button{animation:none}}
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas><canvas id="fx"></canvas>
+<main>
+<section><h1>🌙 Aysha,<br>a little world, just for you</h1><button class="pill">Come in ❤️</button></section>
+<section hidden><h1>✨ A new year is coming</h1><p id="count"></p><button class="pill">Your letter 💌</button></section>
+<section hidden><h1>💌 For you</h1><article id="letter"></article><button class="pill">There is more 💗</button></section>
+<section hidden><h1>💗 Touch the hearts</h1><div id="hearts"></div><p id="reason" aria-live="polite"></p><button class="pill" id="toQ" hidden>I have a question 😉</button></section>
+<section hidden><h1>😉 Tell me the truth,<br>you're still all mine this new year?</h1><div><button class="pill ans" data-a="I knew it! ❤️">Yes</button><button class="pill ans" data-a="And I'm yours for life ❤️">For life</button></div></section>
+<section hidden><h1 id="reply"></h1><p>One last gift is waiting…</p><button class="pill">Open the gift 🎁</button></section>
+<section hidden><h1 class="big">❤️</h1><h1>Forever and always</h1><p>Happy New Year, Aysha.<br>Yours, Shadhin</p></section>
+</main>
+<script>
+// ===== EDIT YOUR WORDS HERE =====
+const herName="Aysha", yourName="Shadhin";
+const lines=[
+"Another year is ending, and the best part of it was you.",
+"Thank you for your patience, your smile, and for making ordinary days feel like home.",
+"This new year I want to listen to you more closely and laugh with you more often.",
+"Happy New Year. I love you."];
+// ================================
+const $=id=>document.getElementById(id), bg=$("bg"), fx=$("fx"), b=bg.getContext("2d"), f=fx.getContext("2d");
+const calm=matchMedia("(prefers-reduced-motion: reduce)").matches;
+let W,H,dots=[];
+function size(){W=bg.width=fx.width=innerWidth;H=bg.height=fx.height=innerHeight}
+addEventListener("resize",size);size();
+const R=Math.random, make=n=>Array.from({length:n},()=>({x:R(),y:R(),s:R(),p:R()*7}));
+let grow=0,bloom=false;
+const stars=make(90), lamps=make(7), petals=make(22);
+function frame(t){
+ t=calm?0:t/1000;
+ b.clearRect(0,0,W,H);
+ b.fillStyle="#fff";
+ for(const s of stars){b.globalAlpha=.4+.4*Math.sin(t*2+s.p);b.fillRect(s.x*W,s.y*H,1+s.s,1+s.s)}
+ b.globalAlpha=.9;b.fillStyle=b.shadowColor="#ffe9b0";b.shadowBlur=40;b.beginPath();b.arc(W*.85,70,26,0,7);b.fill();b.shadowBlur=0;
+ const m=t%5;
+ if(m>0&&m<.8){const x=W*.1+m*W*.7,y=40+m*H*.25;b.globalAlpha=1-m/.8;b.strokeStyle="#fff";b.lineWidth=2;b.beginPath();b.moveTo(x,y);b.lineTo(x-70,y-25);b.stroke()}
+ for(const l of lamps){
+  const y=((l.y-t*(.012+l.s*.01))%1+1)%1*(H+80)-40, x=l.x*W+Math.sin(t*.5+l.p)*20, r=9+l.s*9;
+  b.globalAlpha=.8;b.shadowColor=b.fillStyle="#ffab3d";b.shadowBlur=25;
+  b.beginPath();b.roundRect?b.roundRect(x-r*.7,y-r,r*1.4,r*2,r*.5):b.rect(x-r*.7,y-r,r*1.4,r*2);b.fill();b.shadowBlur=0;
+ }
+ b.fillStyle="#ff5d84";b.globalAlpha=.75;
+ for(const p of petals){
+  const y=(p.y+t*(.03+p.s*.03))%1*(H+40)-20, x=p.x*W+Math.sin(t+p.p)*30;
+  b.beginPath();b.ellipse(x,y,7+p.s*4,4+p.s*2,t+p.p,0,7);b.fill();
+ }
+ if(bloom){
+  grow=calm?1:Math.min(1,grow+.005);
+  [[.08,150,"#ff5d84"],[.22,95,"#ffc44d"],[.5,65,"#ff8fab"],[.78,105,"#c77dff"],[.92,165,"#ff5d84"]].forEach(([px,h,c],i)=>{
+   const x=px*W,sway=Math.sin(t+i)*5,y=H-h*Math.min(1,grow*1.6),r=24*Math.max(0,grow*1.8-.8);
+   b.globalAlpha=.95;b.strokeStyle="#4f9d69";b.lineWidth=4;b.beginPath();b.moveTo(x,H);b.quadraticCurveTo(x-20,(H+y)/2,x+sway,y);b.stroke();
+   b.fillStyle="#4f9d69";[[-1,.3],[1,.5]].forEach(([d,q])=>{const ly=H-(H-y)*q;b.beginPath();b.ellipse(x-10+d*14,ly,18*grow,7*grow,-d*.6,0,7);b.fill()});
+   const R2=r*1.5;
+   [[10,1,c,.9],[8,.7,"#ffd1dc",.85],[6,.45,c,1]].forEach(([n,sc,col,al],j)=>{b.fillStyle=col;b.globalAlpha=al;for(let k=0;k<n;k++){const a=k*Math.PI*2/n+j*.4+t*(j%2?-.1:.1),L=R2*sc;b.beginPath();b.ellipse(x+sway+Math.cos(a)*L*.55,y+Math.sin(a)*L*.55,L*.55,L*.26,a,0,7);b.fill()}});
+   b.globalAlpha=1;b.fillStyle=b.shadowColor="#ffc44d";b.shadowBlur=18;b.beginPath();b.arc(x+sway,y,R2*.18,0,7);b.fill();b.shadowBlur=0;
+  });
+ }
+ f.clearRect(0,0,W,H);
+ dots=dots.filter(d=>d.a>0);
+ for(const d of dots){d.x+=d.vx;d.y+=d.vy;d.vx*=.96;d.vy=d.vy*.96+.03;d.a-=.012;f.globalAlpha=Math.max(d.a,0);f.fillStyle=d.c;f.beginPath();f.arc(d.x,d.y,2.5,0,7);f.fill()}
+ requestAnimationFrame(frame);
+}
+requestAnimationFrame(frame);
+function burst(x,y){
+ const c=["#ff5d84","#ffc44d","#fff3ee"][R()*3|0];
+ for(let i=0;i<50;i++){const a=i/50*Math.PI*2;
+  dots.push({x,y,c,a:1,vx:4*Math.sin(a)**3,vy:-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/4})}
+}
+const show=n=>{for(let i=0;i<n;i++)setTimeout(()=>burst(R()*W,R()*H*.6+40),i*350)};
+addEventListener("pointerdown",e=>burst(e.clientX,e.clientY));
+const pages=[...document.querySelectorAll("main section")];
+let at=0;
+function next(){pages[at].hidden=true;pages[++at].hidden=false;scrollTo(0,0);
+ if(at===2){bloom=true;$("letter").textContent="";[herName+",",...lines,"Yours, "+yourName].forEach((t,i)=>{const p=document.createElement("p");p.textContent=t;p.style.animationDelay=i*1.2+"s";$("letter").appendChild(p)})}
+ if(at===6){show(14);for(let i=0;i<22;i++){const h=document.createElement("span");h.className="fl";h.textContent="♥";h.style.left=Math.random()*95+"%";h.style.animationDelay=Math.random()*6+"s";h.style.fontSize=1+Math.random()*1.6+"rem";pages[6].appendChild(h)}}
+}
+document.querySelectorAll("section > .pill").forEach(x=>x.onclick=()=>{next()});
+document.querySelectorAll(".ans").forEach(x=>x.onclick=()=>{$("reply").textContent=x.dataset.a;show(6);next()});
+const reasons=["your smile 😊","the way you care 🤲","your patience 🌷","that home is wherever you are 🏡"];
+let found=0;
+reasons.forEach(r=>{const h=document.createElement("button");h.textContent="💗";h.setAttribute("aria-label","heart");
+ h.onclick=()=>{$("reason").textContent="I love "+r;h.textContent="❤️";if(!h.dataset.o){h.dataset.o=1;if(++found===reasons.length)$("toQ").hidden=false}};
+ $("hearts").appendChild(h)});
+const target=new Date(2027,0,1).getTime(), bn=n=>n;
+let done=false;
+function tick(){
+ const s=Math.floor((target-Date.now())/1000);
+ if(s<=0){$("count").textContent="2027 is here. Our new year begins ♥";if(!done){done=true;show(10)}return}
+ $("count").textContent=`${bn(s/86400|0)}d ${bn(s%86400/3600|0)}h ${bn(s%3600/60|0)}m ${bn(s%60)}s until our 2027`;
+ setTimeout(tick,1000);
+}
+tick();
+</script>
+</body>
+</html>
